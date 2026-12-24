@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <!-- iOS ve PC Viewport / Safe Area -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Mesai Takip</title>
+
+    <!-- iOS PWA Meta Etiketleri -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Mesai Takip">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F2F7">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+    <meta name="format-detection" content="telephone=no">
+
+    <!-- Data-URI SVG İkonlar (Apple Touch Icon & Favicon) -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23007AFF'/%3E%3Cstop offset='100%25' stop-color='%235856D6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Ccircle cx='90' cy='90' r='52' fill='none' stroke='%23ffffff' stroke-width='10'/%3E%3Cpath d='M90 56v36l24 14' fill='none' stroke='%23ffffff' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link id="pwa-icon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23007AFF'/%3E%3Cstop offset='100%25' stop-color='%235856D6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23ffffff' stroke-width='4'/%3E%3Cpath d='M32 20v12l8 5' fill='none' stroke='%23ffffff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+    <!-- Dinamik Web App Manifest (Blob URL ile init içinde güncellenir) -->
+    <link id="pwa-manifest" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Mesai%20Takip%22%2C%22short_name%22%3A%22Mesai%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23F2F2F7%22%2C%22theme_color%22%3A%22%23007AFF%22%7D">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        iosBg: '#F2F2F7',
+                        iosCard: '#FFFFFF',
+                        iosBlue: '#007AFF',
+                        iosGreen: '#34C759',
+                        iosOrange: '#FF9500',
+                        iosRed: '#FF3B30',
+                        iosPurple: '#5856D6',
+                        iosGray: '#8E8E93',
+                        iosBorder: '#E5E5EA',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #F2F2F7;
+            color: #1C1C1E;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: calc(88px + env(safe-area-inset-bottom));
+            overscroll-behavior-y: none;
+            -webkit-font-smoothing: antialiased;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        html.dark body {
+            background-color: #000000;
+            color: #F2F2F7;
+        }
+        .ios-blur {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+        }
+        html.dark .ios-blur {
+            background: rgba(28, 28, 30, 0.85);
+        }
+        .bottom-nav {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        input, select, textarea {
+            font-size: 16px !important;
+        }
+        .tab-view {
+            display: none;
+            animation: fadeSlide 0.18s ease-out;
+        }
+        .tab-view.active {
+            display: block;
+        }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        #toast {
+            position: fixed;
+            top: calc(16px + env(safe-area-inset-top));
+            left: 50%;
+            transform: translateX(-50%) translateY(-120px);
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s;
+            opacity: 0;
+            z-index: 1000;
+            pointer-events: none;
+        }
+        #toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+        .seg-active {
+            background: #FFFFFF;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08), 0 0 1px rgba(0,0,0,0.04);
+            color: #1C1C1E;
+            font-weight: 600;
+        }
+        html.dark .seg-active {
+            background: #3A3A3C;
+            color: #FFFFFF;
+        }
+    </style>
+</head>
+<body class="max-w-lg mx-auto min-h-screen relative">
+
+    <!-- Toast Bildirimi -->
+    <div id="toast" class="ios-blur border border-black/10 dark:border-white/10 shadow-lg rounded-2xl px-4 py-3 flex items-center gap-2.5 max-w-[90vw]">
+        <span id="toast-icon" class="text-lg">✅</span>
+        <span id="toast-msg" class="text-sm font-semibold text-gray-900 dark:text-white">İşlem başarılı</span>
+    </div>
+
+    <!-- Üst Başlık -->
+    <header class="sticky top-0 z-30 ios-blur border-b border-iosBorder/70 dark:border-white/10 px-4 py-3 flex items-center justify-between">
+        <div>
+            <h1 id="header-title" class="text-xl font-bold tracking-tight text-gray-900 dark:text-white">Mesai Takip</h1>
+            <p id="header-subtitle" class="text-xs text-iosGray font-medium">Günlük Normal: 10 sa</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-white dark:bg-[#2C2C2E] border border-iosBorder/70 dark:border-white/10 flex items-center justify-center text-sm active:scale-95 transition" aria-label="Tema Değiştir" title="Açık / Koyu Tema">
+                <span id="theme-icon">🌙</span>
+            </button>
+            <button onclick="openInstallModal()" class="text-xs font-semibold text-iosBlue bg-blue-50 dark:bg-blue-500/20 dark:text-blue-300 active:opacity-80 px-3 py-1.5 rounded-full flex items-center gap-1.5 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                </svg>
+                Yükle
+            </button>
+        </div>
+    </header>
+
+    <!-- ANA İÇERİK -->
+    <main class="px-4 pt-4 space-y-4">
+
+        <!-- ==================== SEKME 1: ÖZET & GEÇMİŞ ==================== -->
+        <section id="tab-home" class="tab-view active space-y-4">
+            <!-- Yaklaşan Yılbaşı Bannerı -->
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl px-4 py-2.5 border border-iosBorder/60 dark:border-white/10 flex items-center justify-between text-xs">
+                <span class="font-semibold text-gray-600 dark:text-gray-300">🎉 Yaklaşan Yılbaşı</span>
+                <span id="next-new-year-label" class="font-bold text-iosBlue dark:text-blue-400">1 Ocak 2027</span>
+            </div>
+
+            <!-- Ay Seçici -->
+            <div class="flex items-center justify-between bg-white dark:bg-[#1C1C1E] rounded-2xl p-1.5 shadow-sm border border-iosBorder/60 dark:border-white/10">
+                <button onclick="changeMonth(-1)" class="w-10 h-10 rounded-xl flex items-center justify-center text-iosBlue active:bg-iosBg dark:active:bg-white/10 transition" aria-label="Önceki Ay">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <span id="current-month-label" class="text-base font-bold text-gray-900 dark:text-white">Aralık 2026</span>
+                <button onclick="changeMonth(1)" class="w-10 h-10 rounded-xl flex items-center justify-center text-iosBlue active:bg-iosBg dark:active:bg-white/10 transition" aria-label="Sonraki Ay">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Özet Kartları -->
+            <div class="space-y-3">
+                <div class="bg-gradient-to-br from-[#007AFF] to-[#5856D6] rounded-3xl p-5 text-white shadow-lg shadow-blue-500/20 relative overflow-hidden">
+                    <div class="absolute -right-8 -top-8 w-36 h-36 bg-white/10 rounded-full blur-2xl"></div>
+                    <div class="relative z-10 flex items-end justify-between gap-2">
+                        <div>
+                            <p class="text-xs font-semibold text-white/80 uppercase tracking-wider">Toplam Fazla Mesai</p>
+                            <h2 id="summary-overtime" class="text-3xl font-extrabold tracking-tight mt-1">0 sa 00 dk</h2>
+                            <p class="text-xs text-white/80 mt-1.5">Normal gün <span id="summary-daily-limit">10</span> sa üzeri çalışmalar</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center shrink-0">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="9"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl p-4 shadow-sm border border-iosBorder/60 dark:border-white/10">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] font-bold text-iosOrange uppercase tracking-wide">Tatil Çalışması</span>
+                            <span id="summary-holiday-work-days" class="text-[11px] font-bold bg-orange-50 dark:bg-orange-500/20 text-iosOrange px-2 py-0.5 rounded-full">0 gün</span>
+                        </div>
+                        <p id="summary-holiday-work-time" class="text-lg font-extrabold text-gray-900 dark:text-white leading-tight">0 sa 00 dk</p>
+                        <p class="text-[11px] text-iosGray mt-1">Tatil gününde çalışıldı</p>
+                    </div>
+
+                    <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl p-4 shadow-sm border border-iosBorder/60 dark:border-white/10">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] font-bold text-iosGreen uppercase tracking-wide">Toplam Süre</span>
+                            <span id="summary-total-days" class="text-[11px] font-bold bg-green-50 dark:bg-green-500/20 text-iosGreen px-2 py-0.5 rounded-full">0 gün</span>
+                        </div>
+                        <p id="summary-total-time" class="text-lg font-extrabold text-gray-900 dark:text-white leading-tight">0 sa 00 dk</p>
+                        <p class="text-[11px] text-iosGray mt-1">Tüm çalışmalar</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hızlı Aksiyonlar -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="switchTab('add')" class="bg-white dark:bg-[#1C1C1E] active:scale-[0.98] transition rounded-2xl p-3.5 shadow-sm border border-iosBorder/60 dark:border-white/10 flex items-center justify-center gap-2 text-iosBlue dark:text-blue-400 font-semibold text-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    Mesai Ekle
+                </button>
+                <button onclick="copyMonthlySummary()" class="bg-white dark:bg-[#1C1C1E] active:scale-[0.98] transition rounded-2xl p-3.5 shadow-sm border border-iosBorder/60 dark:border-white/10 flex items-center justify-center gap-2 text-gray-800 dark:text-gray-100 font-semibold text-sm">
+                    <svg class="w-5 h-5 text-iosGreen" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                    </svg>
+                    Özeti Kopyala
+                </button>
+            </div>
+
+            <!-- Kayıt Listesi -->
+            <div class="space-y-2.5 pt-1">
+                <div class="flex items-center justify-between px-1">
+                    <h3 class="text-sm font-bold text-gray-900 dark:text-white">Bu Ayki Kayıtlar</h3>
+                    <span id="record-count-badge" class="text-xs font-semibold text-iosGray">0 kayıt</span>
+                </div>
+                <div id="records-list" class="space-y-2.5 pb-2"></div>
+            </div>
+        </section>
+
+        <!-- ==================== SEKME 2: HIZLI EKLE ==================== -->
+        <section id="tab-add" class="tab-view space-y-4">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl p-4 shadow-sm border border-iosBorder/60 dark:border-white/10 space-y-4">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-white">Mesai / Saat Ekle</h2>
+                    <span id="day-status-badge" class="text-[11px] font-bold bg-blue-50 text-iosBlue px-2.5 py-1 rounded-full">Normal Gün</span>
+                </div>
+
+                <!-- Tarih -->
+                <div>
+                    <label class="block text-xs font-semibold text-iosGray uppercase tracking-wider mb-1.5">Tarih</label>
+                    <input type="date" id="input-date" onchange="onDateChange()" class="w-full bg-iosBg dark:bg-[#2C2C2E] rounded-xl px-3.5 py-3 text-gray-900 dark:text-white font-semibold outline-none focus:ring-2 focus:ring-iosBlue/40">
+                </div>
+
+                <!-- Giriş Modu -->
+                <div>
+                    <label class="block text-xs font-semibold text-iosGray uppercase tracking-wider mb-1.5">Giriş Yöntemi</label>
+                    <div class="bg-iosBg dark:bg-[#2C2C2E] p-1 rounded-xl grid grid-cols-2 gap-1">
+                        <button type="button" id="mode-range-btn" onclick="setEntryMode('range')" class="seg-active py-2 rounded-lg text-xs font-medium transition">Giriş - Çıkış</button>
+                        <button type="button" id="mode-hours-btn" onclick="setEntryMode('hours')" class="py-2 rounded-lg text-xs font-medium text-iosGray transition">Direkt Saat</button>
+                    </div>
+                </div>
+
+                <!-- Giriş - Çıkış -->
+                <div id="range-inputs" class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-iosGray uppercase tracking-wider mb-1.5">Giriş Saati</label>
+                        <input type="time" id="input-start" value="08:00" onchange="updateLivePreview()" class="w-full bg-iosBg dark:bg-[#2C2C2E] rounded-xl px-3.5 py-3 font-bold text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-iosBlue/40">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-iosGray uppercase tracking-wider mb-1.5">Çıkış Saati</label>
+                        <input type="time" id="input-end" value="18:00" onchange="updateLivePreview()" class="w-full bg-iosBg dark:bg-[#2C2C2E] rounded-xl px-3.5 py-3 font-bold text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-iosBlue/40">
+                    </div>
+                </div>
+
+                <!-- Direkt Saat -->
+                <div id="hours-inputs" class="hidden">
+                    <label class="block text-xs font-semibold text-iosGray uppercase tracking-wider mb-1.5">Çalışılan Süre (Saat)</label>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="input-hours" value="10" min="0.5" max="24" step="0.5" oninput="updateLivePreview()" class="w-32 bg-iosBg dark:bg-[#2C2C2E] rounded-xl px-3.5 py-3 font-bold text-gray-900 dark:text-white text-center outline-none focus:ring-2 focus:ring-iosBlue/40">
+                        <button type="button" onclick="setDirectHours(10)" class="bg-iosBg dark:bg-[#2C2C2E] active:opacity-80 text-xs font-semibold px-3 py-2.5 rounded-xl">10 sa</button>
+                        <button type="button" onclick="setDirectHours(12)" class="bg-iosBg dark:bg-[#2C2C2E] active:opacity-80 text-xs font-semibold px-3 py-2.5 rounded-xl">12 sa</button>
+                    </div>
+                </div>
+
+                <!-- Mola -->
+                <div>
+                    <label class="block text-xs font-semibold text-iosGray uppercase tracking-wider mb-1.5">Mola (Dakika)</label>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="input-break" value="0" min="0" step="5" oninput="updateLivePreview()" class="w-24 bg-iosBg dark:bg-[#2C2C2E] rounded-xl px-3.5 py-2.5 font-bold text-gray-900 dark:text-white text-center outline-none focus:ring-2 focus:ring-iosBlue/40">
+                        <button type="button" onclick="setBreak(0)" class="bg-iosBg dark:bg-[#2C2C2E] active:opacity-80 text-xs font-semibold px-3 py-2 rounded-xl">0 dk</button>
+                        <button type="button" onclick="setBreak(30)" class="bg-iosBg dark:bg-[#2C2C2E] active:opacity-80 text-xs font-semibold px-3 py-2 rounded-xl">30 dk</button>
+                        <button type="button" onclick="setBreak(60)" class="bg-iosBg dark:bg-[#2C2C2E] active:opacity-80 text-xs font-semibold px-3 py-2 rounded-xl">60 dk</button>
+                    </div>
+                </div>
+
+                <!-- Not -->
+                <div>
+                    <label class="block text-xs font-semibold text-iosGray uppercase tracking-wider mb-1.5">Not (İsteğe Bağlı)</label>
+                    <input type="text" id="input-note" placeholder="Örn: Vardiya, Bakım, Kurulum" class="w-full bg-iosBg dark:bg-[#2C2C2E] rounded-xl px-3.5 py-3 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-iosBlue/40">
+                </div>
+
+                <!-- Canlı Önizleme -->
+                <div id="live-preview-box" class="bg-blue-50/80 dark:bg-blue-500/15 rounded-2xl p-4 border border-blue-100 dark:border-blue-500/30 space-y-1">
+                    <p class="text-[11px] font-bold text-iosBlue dark:text-blue-300 uppercase tracking-wider">Önizleme</p>
+                    <p id="live-preview-text" class="text-sm font-bold text-gray-900 dark:text-white">10 sa 00 dk Normal + 0 sa 00 dk Fazla Mesai</p>
+                    <p id="live-preview-sub" class="text-xs text-gray-600 dark:text-gray-300">Net çalışma: 10 sa 00 dk</p>
+                </div>
+
+                <button type="button" onclick="saveRecord()" class="w-full bg-iosBlue active:bg-blue-600 active:scale-[0.99] text-white font-bold text-base py-4 rounded-2xl shadow-md shadow-blue-500/25 transition">
+                    Kaydet
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== SEKME 3: TAKVİM & TATİLLER ==================== -->
+        <section id="tab-calendar" class="tab-view space-y-4">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl p-4 shadow-sm border border-iosBorder/60 dark:border-white/10 space-y-3">
+                <div class="flex items-center justify-between">
+                    <button onclick="changeCalMonth(-1)" class="w-9 h-9 rounded-xl bg-iosBg dark:bg-[#2C2C2E] flex items-center justify-center text-iosBlue font-bold">‹</button>
+                    <h2 id="cal-month-label" class="text-base font-bold text-gray-900 dark:text-white">Aralık 2026</h2>
+                    <button onclick="changeCalMonth(1)" class="w-9 h-9 rounded-xl bg-iosBg dark:bg-[#2C2C2E] flex items-center justify-center text-iosBlue font-bold">›</button>
+                </div>
+
+                <p class="text-xs text-iosGray leading-relaxed">
+                    Günlere dokunarak <strong>kendi tatil günlerini</strong> seçip kaldırabilirsin. Tatil gününde mesai girersen otomatik <strong>"Tatil gününde çalışıldı"</strong> olarak kaydedilir.
+                </p>
+
+                <!-- 3 Aylık Çeyrek / Önceki Ay Kısayolları -->
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="copyPrevMonthHolidays()" class="bg-blue-50 dark:bg-blue-500/20 active:opacity-80 text-iosBlue dark:text-blue-300 text-[11px] font-bold py-2.5 px-2 rounded-xl transition">
+                        Önceki Aydan Kopyala
+                    </button>
+                    <button onclick="copyQuarterHolidays()" class="bg-purple-50 dark:bg-purple-500/20 active:opacity-80 text-iosPurple dark:text-purple-300 text-[11px] font-bold py-2.5 px-2 rounded-xl transition">
+                        Çeyreğe Uygula (3 Ay)
+                    </button>
+                    <button onclick="clearMonthCustomHolidays()" class="bg-iosBg dark:bg-[#2C2C2E] active:opacity-80 text-gray-800 dark:text-gray-200 text-[11px] font-bold py-2.5 px-2 rounded-xl transition">
+                        Ayı Temizle
+                    </button>
+                </div>
+
+                <!-- Lejant -->
+                <div class="flex items-center gap-3 text-[11px] font-semibold text-gray-600 dark:text-gray-300 flex-wrap pt-1">
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-iosOrange inline-block"></span>Kendi Tatilin</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-iosRed inline-block"></span>Resmi Tatil</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-iosBlue inline-block"></span>Kayıt Var</span>
+                </div>
+
+                <!-- Hafta Günleri -->
+                <div class="grid grid-cols-7 text-center text-[11px] font-bold text-iosGray pt-1">
+                    <span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span>
+                </div>
+
+                <!-- Takvim Grid -->
+                <div id="calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+            </div>
+
+            <!-- Resmi Tatil Listesi -->
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl p-4 shadow-sm border border-iosBorder/60 dark:border-white/10 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-gray-900 dark:text-white">Türkiye Resmi Tatilleri</h3>
+                    <span class="text-[11px] font-bold text-iosRed bg-red-50 dark:bg-red-500/20 px-2 py-0.5 rounded-full">2026 - 2027</span>
+                </div>
+                <p class="text-xs text-iosGray">Resmi tatilleri etiketleme için açıp kapatabilir veya tek tıkla mesai girişine aktarabilirsin.</p>
+                <div id="official-holidays-list" class="divide-y divide-iosBorder/70 dark:divide-white/10 max-h-72 overflow-y-auto"></div>
+            </div>
+        </section>
+
+        <!-- ==================== SEKME 4: AYARLAR & YEDEK ==================== -->
+        <section id="tab-settings" class="tab-view space-y-4">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl p-4 shadow-sm border border-iosBorder/60 dark:border-white/10 space-y-3">
+                <h2 class="text-lg font-bold text-gray-900 dark:text-white">Çalışma Süresi Ayarı</h2>
+                <div class="flex items-center gap-3">
+                    <input type="number" id="set-daily-hours" min="1" max="24" step="0.5" oninput="saveSettings()" class="w-28 bg-iosBg dark:bg-[#2C2C2E] rounded-xl px-4 py-3 text-lg font-bold text-gray-900 dark:text-white text-center outline-none focus:ring-2 focus:ring-iosBlue/40">
+                    <p class="text-xs text-iosGray leading-snug flex-1">Günlük normal mesai (varsayılan <strong>10 saat</strong>). Normal günlerde bu sürenin üzeri Fazla Mesai sayılır.</p>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl p-4 shadow-sm border border-iosBorder/60 dark:border-white/10 space-y-2.5">
+                <h3 class="text-sm font-bold text-gray-900 dark:text-white">Yedekleme ve Dışa Aktarma</h3>
+                <button onclick="exportJSON()" class="w-full bg-blue-50 dark:bg-blue-500/20 active:opacity-80 text-iosBlue dark:text-blue-300 font-bold text-sm py-3.5 rounded-2xl transition">
+                    JSON Yedek İndir (Kayıt + Tatiller)
+                </button>
+                <label class="w-full bg-iosBg dark:bg-[#2C2C2E] active:opacity-80 text-gray-900 dark:text-white font-bold text-sm py-3.5 rounded-2xl flex items-center justify-center cursor-pointer transition">
+                    JSON Yedek Geri Yükle
+                    <input type="file" accept="application/json,.json" onchange="importJSON(event)" class="hidden">
+                </label>
+                <button onclick="exportCSV()" class="w-full bg-green-50 dark:bg-green-500/20 active:opacity-80 text-iosGreen font-bold text-sm py-3.5 rounded-2xl transition">
+                    CSV (Excel) İndir
+                </button>
+            </div>
+
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl p-4 shadow-sm border border-iosBorder/60 dark:border-white/10 space-y-2.5">
+                <h3 class="text-sm font-bold text-gray-900 dark:text-white">Veri Yönetimi</h3>
+                <button onclick="openConfirmModal()" class="w-full bg-red-50 dark:bg-red-500/20 active:opacity-80 text-iosRed font-bold text-sm py-3.5 rounded-2xl transition">
+                    Tüm Kayıtları ve Tatilleri Temizle
+                </button>
+                <p class="text-[11px] text-iosGray text-center">Tüm veriler cihaz hafızasında (localStorage) çevrimdışı tutulur.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Alt Sekme Çubuğu -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 ios-blur border-t border-iosBorder/80 dark:border-white/10 bottom-nav">
+        <div class="max-w-lg mx-auto grid grid-cols-4 h-16">
+            <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center justify-center gap-1 text-iosBlue">
+                <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.1L2 10.6h3v9.4h5v-6h4v6h5v-9.4h3L12 2.1z"/></svg>
+                <span class="text-[10px] font-semibold">Özet</span>
+            </button>
+            <button onclick="switchTab('add')" id="nav-add" class="nav-btn flex flex-col items-center justify-center gap-1 text-iosGray">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v8m-4-4h8"/></svg>
+                <span class="text-[10px] font-semibold">Ekle</span>
+            </button>
+            <button onclick="switchTab('calendar')" id="nav-calendar" class="nav-btn flex flex-col items-center justify-center gap-1 text-iosGray">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path stroke-linecap="round" d="M16 2v4M8 2v4M3 10h18"/></svg>
+                <span class="text-[10px] font-semibold">Takvim</span>
+            </button>
+            <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex flex-col items-center justify-center gap-1 text-iosGray">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span class="text-[10px] font-semibold">Ayarlar</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- iOS & PC Kurulum Modal -->
+    <div id="install-modal" class="fixed inset-0 z-50 hidden bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl w-full max-w-md p-5 space-y-4 shadow-2xl border border-iosBorder/60 dark:border-white/10">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-gray-900 dark:text-white">Ana Ekrana / Masaüstüne Ekle</h3>
+                <button onclick="closeInstallModal()" class="w-8 h-8 rounded-full bg-iosBg dark:bg-[#2C2C2E] flex items-center justify-center text-gray-500 font-bold">✕</button>
+            </div>
+            <div class="space-y-2.5 text-sm text-gray-700 dark:text-gray-200">
+                <div class="bg-iosBg dark:bg-[#2C2C2E] p-3 rounded-2xl">
+                    <p class="font-bold text-gray-900 dark:text-white">📱 iPhone / iPad (Safari)</p>
+                    <p class="text-xs mt-0.5">Paylaş simgesine dokun → <strong>Ana Ekrana Ekle</strong> → <strong>Ekle</strong>.</p>
+                </div>
+                <div class="bg-iosBg dark:bg-[#2C2C2E] p-3 rounded-2xl">
+                    <p class="font-bold text-gray-900 dark:text-white">💻 PC (Chrome / Edge)</p>
+                    <p class="text-xs mt-0.5">Adres çubuğundaki Yükle simgesine tıkla veya menüden <strong>Uygulama olarak yükle</strong> seçeneğini kullan.</p>
+                </div>
+            </div>
+            <button onclick="closeInstallModal()" class="w-full bg-iosBlue text-white font-bold py-3.5 rounded-2xl">Tamam</button>
+        </div>
+    </div>
+
+    <!-- Temizleme Onay Modalı -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl w-full max-w-xs p-5 text-center space-y-4 shadow-2xl border border-iosBorder/60 dark:border-white/10">
+            <div class="w-12 h-12 rounded-full bg-red-100 text-iosRed flex items-center justify-center mx-auto text-2xl">⚠️</div>
+            <div>
+                <h3 class="text-base font-bold text-gray-900 dark:text-white">Tüm Veriler Silinsin mi?</h3>
+                <p class="text-xs text-iosGray mt-1">Mesai kayıtları ve seçili tatil günleri silinir.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="closeConfirmModal()" class="bg-iosBg dark:bg-[#2C2C2E] text-gray-800 dark:text-white font-semibold py-2.5 rounded-xl text-sm">Vazgeç</button>
+                <button onclick="confirmClearAll()" class="bg-iosRed text-white font-semibold py-2.5 rounded-xl text-sm">Evet, Sil</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const MONTHS_TR = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+
+        const DEFAULT_OFFICIAL_HOLIDAYS = [
+            { date: '2026-01-01', name: 'Yılbaşı (2026)' },
+            { date: '2026-03-20', name: 'Ramazan Bayramı 1. Gün' },
+            { date: '2026-03-21', name: 'Ramazan Bayramı 2. Gün' },
+            { date: '2026-03-22', name: 'Ramazan Bayramı 3. Gün' },
+            { date: '2026-04-23', name: '23 Nisan Ulusal Egemenlik' },
+            { date: '2026-05-01', name: '1 Mayıs Emek ve Dayanışma' },
+            { date: '2026-05-19', name: '19 Mayıs Gençlik ve Spor' },
+            { date: '2026-05-27', name: 'Kurban Bayramı 1. Gün' },
+            { date: '2026-05-28', name: 'Kurban Bayramı 2. Gün' },
+            { date: '2026-05-29', name: 'Kurban Bayramı 3. Gün' },
+            { date: '2026-05-30', name: 'Kurban Bayramı 4. Gün' },
+            { date: '2026-07-15', name: '15 Temmuz Demokrasi Günü' },
+            { date: '2026-08-30', name: '30 Ağustos Zafer Bayramı' },
+            { date: '2026-10-29', name: '29 Ekim Cumhuriyet Bayramı' },
+            { date: '2027-01-01', name: 'Yılbaşı (2027)' },
+            { date: '2027-03-09', name: 'Ramazan Bayramı 1. Gün' },
+            { date: '2027-03-10', name: 'Ramazan Bayramı 2. Gün' },
+            { date: '2027-03-11', name: 'Ramazan Bayramı 3. Gün' },
+            { date: '2027-04-23', name: '23 Nisan Ulusal Egemenlik' },
+            { date: '2027-05-01', name: '1 Mayıs Emek ve Dayanışma' },
+            { date: '2027-05-16', name: 'Kurban Bayramı 1. Gün' },
+            { date: '2027-05-17', name: 'Kurban Bayramı 2. Gün' },
+            { date: '2027-05-18', name: 'Kurban Bayramı 3. Gün' },
+            { date: '2027-05-19', name: '19 Mayıs & Kurban Bayramı 4. Gün' },
+            { date: '2027-07-15', name: '15 Temmuz Demokrasi Günü' },
+            { date: '2027-08-30', name: '30 Ağustos Zafer Bayramı' },
+            { date: '2027-10-29', name: '29 Ekim Cumhuriyet Bayramı' }
+        ];
+
+        const KEYS = {
+            settings: 'mesai_pwa_settings_v4',
+            records: 'mesai_pwa_records_v4',
+            customHolidays: 'mesai_pwa_custom_holidays_v4',
+            officialHolidays: 'mesai_pwa_official_holidays_v4',
+            theme: 'mesai_pwa_theme_v4'
+        };
+
+        let settings = { dailyHours: 10 };
+        let records = [];
+        let customHolidays = [];
+        let officialHolidays = [];
+        let viewDate = new Date();
+        let calDate = new Date();
+        let entryMode = 'range';
+
+        // Yerel saat dilimine göre YYYY-MM-DD (UTC kayması olmadan)
+        function toLocalISO(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function parseLocalISO(iso) {
+            const [y, m, d] = iso.split('-').map(Number);
+            return new Date(y, (m || 1) - 1, d || 1, 12, 0, 0);
+        }
+
+        function getNextNewYearLabel(now = new Date()) {
+            const todayISO = toLocalISO(now);
+            const currentYear = now.getFullYear();
+            const targetYear = todayISO <= `${currentYear}-01-01` ? currentYear : currentYear + 1;
+            return `1 Ocak ${targetYear}`;
+        }
+
+        function formatMinutes(min) {
+            const safe = Math.max(0, Math.round(min || 0));
+            return `${Math.floor(safe / 60)} sa ${String(safe % 60).padStart(2, '0')} dk`;
+        }
+
+        function formatDateTR(iso) {
+            const d = parseLocalISO(iso);
+            return `${d.getDate()} ${MONTHS_TR[d.getMonth()]} ${d.getFullYear()}`;
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str || '';
+            return div.innerHTML;
+        }
+
+        function isOfficialHoliday(iso) {
+            return officialHolidays.includes(iso);
+        }
+
+        function isCustomHoliday(iso) {
+            return customHolidays.includes(iso);
+        }
+
+        function isAnyHoliday(iso) {
+            return isOfficialHoliday(iso) || isCustomHoliday(iso);
+        }
+
+        function computeBreakdown(record) {
+            let netMin = 0;
+            if (record.mode === 'hours') {
+                netMin = Math.max(0, Math.round((Number(record.hours) || 0) * 60) - (Number(record.breakMin) || 0));
+            } else {
+                const [sh, sm] = (record.start || '08:00').split(':').map(Number);
+                const [eh, em] = (record.end || '18:00').split(':').map(Number);
+                let diff = (eh * 60 + em) - (sh * 60 + sm);
+                if (diff < 0) diff += 1440;
+                netMin = Math.max(0, diff - (Number(record.breakMin) || 0));
+            }
+
+            const holidayWorked = isAnyHoliday(record.date);
+            const limitMin = Math.round((Number(settings.dailyHours) || 10) * 60);
+
+            if (holidayWorked) {
+                return {
+                    totalMin: netMin,
+                    normalMin: 0,
+                    overtimeMin: 0,
+                    holidayWorkMin: netMin,
+                    holidayWorked: true
+                };
+            }
+
+            return {
+                totalMin: netMin,
+                normalMin: Math.min(netMin, limitMin),
+                overtimeMin: Math.max(0, netMin - limitMin),
+                holidayWorkMin: 0,
+                holidayWorked: false
+            };
+        }
+
+        function applyTheme(mode) {
+            const html = document.documentElement;
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = mode === 'dark' || (mode === 'system' && prefersDark);
+            html.classList.toggle('dark', isDark);
+            document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const next = isDark ? 'light' : 'dark';
+            localStorage.setItem(KEYS.theme, next);
+            applyTheme(next);
+        }
+
+        function setupManifest() {
+            try {
+                const iconUri = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23007AFF'/%3E%3Cstop offset='100%25' stop-color='%235856D6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Ccircle cx='90' cy='90' r='52' fill='none' stroke='%23ffffff' stroke-width='10'/%3E%3Cpath d='M90 56v36l24 14' fill='none' stroke='%23ffffff' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
+                const manifest = {
+                    name: 'Mesai ve Fazla Mesai Takip',
+                    short_name: 'Mesai Takip',
+                    start_url: './',
+                    scope: './',
+                    display: 'standalone',
+                    background_color: '#F2F2F7',
+                    theme_color: '#007AFF',
+                    icons: [
+                        { src: iconUri, sizes: '180x180', type: 'image/svg+xml', purpose: 'any maskable' }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const oldHref = document.getElementById('pwa-manifest').href;
+                if (oldHref && oldHref.startsWith('blob:')) URL.revokeObjectURL(oldHref);
+                document.getElementById('pwa-manifest').href = URL.createObjectURL(blob);
+            } catch (_) {}
+        }
+
+        function init() {
+            const savedTheme = localStorage.getItem(KEYS.theme) || 'system';
+            applyTheme(savedTheme);
+
+            try {
+                const s = localStorage.getItem(KEYS.settings);
+                if (s) settings = { dailyHours: 10, ...JSON.parse(s) };
+
+                const r = localStorage.getItem(KEYS.records);
+                if (r) records = JSON.parse(r);
+
+                const c = localStorage.getItem(KEYS.customHolidays);
+                if (c) customHolidays = JSON.parse(c);
+
+                const o = localStorage.getItem(KEYS.officialHolidays);
+                if (o) {
+                    officialHolidays = JSON.parse(o);
+                } else {
+                    officialHolidays = DEFAULT_OFFICIAL_HOLIDAYS.map(h => h.date);
+                    localStorage.setItem(KEYS.officialHolidays, JSON.stringify(officialHolidays));
+                }
+            } catch (err) {
+                console.error(err);
+            }
+
+            setupManifest();
+            document.getElementById('set-daily-hours').value = settings.dailyHours;
+            document.getElementById('next-new-year-label').textContent = getNextNewYearLabel(new Date());
+
+            const now = new Date();
+            viewDate = new Date(now.getFullYear(), now.getMonth(), 1);
+            calDate = new Date(now.getFullYear(), now.getMonth(), 1);
+            document.getElementById('input-date').value = toLocalISO(now);
+            onDateChange();
+
+            renderHome();
+            renderCalendar();
+            renderOfficialHolidays();
+            updateLivePreview();
+        }
+
+        function persistAll() {
+            localStorage.setItem(KEYS.settings, JSON.stringify(settings));
+            localStorage.setItem(KEYS.records, JSON.stringify(records));
+            localStorage.setItem(KEYS.customHolidays, JSON.stringify(customHolidays));
+            localStorage.setItem(KEYS.officialHolidays, JSON.stringify(officialHolidays));
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+            document.getElementById(`tab-${tab}`).classList.add('active');
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-iosBlue');
+                btn.classList.add('text-iosGray');
+            });
+            const active = document.getElementById(`nav-${tab}`);
+            active.classList.remove('text-iosGray');
+            active.classList.add('text-iosBlue');
+
+            const titles = {
+                home: ['Mesai Takip', `Günlük Normal: ${settings.dailyHours} sa`],
+                add: ['Mesai Ekle', 'Normal veya tatil günü kaydı'],
+                calendar: ['Takvim & Tatiller', 'Aylık tatil günü seçimi'],
+                settings: ['Ayarlar', 'Yedekleme ve süre ayarı']
+            };
+            document.getElementById('header-title').textContent = titles[tab][0];
+            document.getElementById('header-subtitle').textContent = titles[tab][1];
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function changeMonth(delta) {
+            viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + delta, 1);
+            renderHome();
+        }
+
+        function renderHome() {
+            const y = viewDate.getFullYear();
+            const m = viewDate.getMonth();
+            document.getElementById('current-month-label').textContent = `${MONTHS_TR[m]} ${y}`;
+            document.getElementById('summary-daily-limit').textContent = settings.dailyHours;
+
+            const prefix = `${y}-${String(m + 1).padStart(2, '0')}`;
+            const list = records.filter(r => r.date && r.date.startsWith(prefix)).sort((a, b) => b.date.localeCompare(a.date));
+
+            let overtimeMin = 0, holidayWorkMin = 0, holidayWorkDays = 0, totalMin = 0;
+            list.forEach(r => {
+                const b = computeBreakdown(r);
+                totalMin += b.totalMin;
+                if (b.holidayWorked) {
+                    holidayWorkMin += b.holidayWorkMin;
+                    holidayWorkDays += 1;
+                } else {
+                    overtimeMin += b.overtimeMin;
+                }
+            });
+
+            document.getElementById('summary-overtime').textContent = formatMinutes(overtimeMin);
+            document.getElementById('summary-holiday-work-time').textContent = formatMinutes(holidayWorkMin);
+            document.getElementById('summary-holiday-work-days').textContent = `${holidayWorkDays} gün`;
+            document.getElementById('summary-total-time').textContent = formatMinutes(totalMin);
+            document.getElementById('summary-total-days').textContent = `${list.length} gün`;
+            document.getElementById('record-count-badge').textContent = `${list.length} kayıt`;
+
+            const container = document.getElementById('records-list');
+            if (!list.length) {
+                container.innerHTML = `<div class="bg-white dark:bg-[#1C1C1E] rounded-3xl p-8 text-center border border-dashed border-gray-300 dark:border-white/15"><div class="text-3xl mb-2">🕒</div><p class="text-sm font-bold text-gray-800 dark:text-white">Bu ay kayıt yok</p><p class="text-xs text-iosGray mt-1">Ekle sekmesinden mesai girebilirsin.</p></div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(r => {
+                const b = computeBreakdown(r);
+                const detail = r.mode === 'hours' ? `${r.hours} sa giriş` : `${r.start} – ${r.end}`;
+                const badge = b.holidayWorked
+                    ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-50 dark:bg-orange-500/20 text-iosOrange">Tatil gününde çalışıldı</span>`
+                    : `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/20 text-iosBlue">Normal Gün</span>`;
+
+                const rightSide = b.holidayWorked
+                    ? `<p class="text-sm font-extrabold text-iosOrange">${formatMinutes(b.holidayWorkMin)}</p><p class="text-[11px] font-semibold text-iosGray">Tatil Süresi</p>`
+                    : `<p class="text-sm font-extrabold ${b.overtimeMin > 0 ? 'text-iosBlue dark:text-blue-400' : 'text-gray-800 dark:text-gray-200'}">${b.overtimeMin > 0 ? '+' + formatMinutes(b.overtimeMin) : 'Fazla Yok'}</p><p class="text-[11px] font-semibold text-iosGray">Top: ${formatMinutes(b.totalMin)}</p>`;
+
+                return `
+                    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-3.5 shadow-sm border border-iosBorder/60 dark:border-white/10 flex items-center justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-sm font-bold text-gray-900 dark:text-white">${formatDateTR(r.date)}</span>
+                                ${badge}
+                            </div>
+                            <p class="text-xs text-gray-600 dark:text-gray-300 mt-1">${detail}${Number(r.breakMin) > 0 ? ` • ${r.breakMin} dk mola` : ''}</p>
+                            ${r.note ? `<p class="text-xs text-iosGray mt-0.5 truncate">${escapeHtml(r.note)}</p>` : ''}
+                            <button onclick="deleteRecord('${r.id}')" class="mt-2 text-xs font-semibold text-iosRed active:opacity-60">Sil</button>
+                        </div>
+                        <div class="text-right shrink-0">${rightSide}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function setEntryMode(mode) {
+            entryMode = mode;
+            const rBtn = document.getElementById('mode-range-btn');
+            const hBtn = document.getElementById('mode-hours-btn');
+            if (mode === 'range') {
+                rBtn.classList.add('seg-active'); rBtn.classList.remove('text-iosGray');
+                hBtn.classList.remove('seg-active'); hBtn.classList.add('text-iosGray');
+                document.getElementById('range-inputs').classList.remove('hidden');
+                document.getElementById('hours-inputs').classList.add('hidden');
+            } else {
+                hBtn.classList.add('seg-active'); hBtn.classList.remove('text-iosGray');
+                rBtn.classList.remove('seg-active'); rBtn.classList.add('text-iosGray');
+                document.getElementById('hours-inputs').classList.remove('hidden');
+                document.getElementById('range-inputs').classList.add('hidden');
+            }
+            updateLivePreview();
+        }
+
+        function setDirectHours(h) {
+            document.getElementById('input-hours').value = h;
+            updateLivePreview();
+        }
+
+        function setBreak(m) {
+            document.getElementById('input-break').value = m;
+            updateLivePreview();
+        }
+
+        function onDateChange() {
+            const iso = document.getElementById('input-date').value;
+            const badge = document.getElementById('day-status-badge');
+            if (isOfficialHoliday(iso)) {
+                badge.textContent = 'Resmi Tatil Günü';
+                badge.className = 'text-[11px] font-bold bg-red-50 text-iosRed px-2.5 py-1 rounded-full';
+            } else if (isCustomHoliday(iso)) {
+                badge.textContent = 'Kendi Tatil Günün';
+                badge.className = 'text-[11px] font-bold bg-orange-50 text-iosOrange px-2.5 py-1 rounded-full';
+            } else {
+                badge.textContent = 'Normal Gün';
+                badge.className = 'text-[11px] font-bold bg-blue-50 text-iosBlue px-2.5 py-1 rounded-full';
+            }
+            updateLivePreview();
+        }
+
+        function updateLivePreview() {
+            const iso = document.getElementById('input-date').value;
+            const record = {
+                date: iso,
+                mode: entryMode,
+                start: document.getElementById('input-start').value,
+                end: document.getElementById('input-end').value,
+                hours: parseFloat(document.getElementById('input-hours').value) || 0,
+                breakMin: parseInt(document.getElementById('input-break').value, 10) || 0
+            };
+            const b = computeBreakdown(record);
+            const box = document.getElementById('live-preview-box');
+            const txt = document.getElementById('live-preview-text');
+            const sub = document.getElementById('live-preview-sub');
+
+            if (b.holidayWorked) {
+                box.className = 'bg-orange-50/90 dark:bg-orange-500/15 rounded-2xl p-4 border border-orange-200 dark:border-orange-500/30 space-y-1';
+                txt.textContent = `Tatil gününde çalışıldı • ${formatMinutes(b.holidayWorkMin)}`;
+                sub.textContent = 'Özet kartında tatil çalışması olarak ayrı sayılır';
+            } else {
+                box.className = 'bg-blue-50/80 dark:bg-blue-500/15 rounded-2xl p-4 border border-blue-100 dark:border-blue-500/30 space-y-1';
+                txt.textContent = `${formatMinutes(b.normalMin)} Normal + ${formatMinutes(b.overtimeMin)} Fazla Mesai`;
+                sub.textContent = `Net çalışma: ${formatMinutes(b.totalMin)}`;
+            }
+        }
+
+        function saveRecord() {
+            const date = document.getElementById('input-date').value;
+            if (!date) return showToast('Tarih seçin', '⚠️');
+
+            const record = {
+                id: String(Date.now()),
+                date,
+                mode: entryMode,
+                start: document.getElementById('input-start').value,
+                end: document.getElementById('input-end').value,
+                hours: parseFloat(document.getElementById('input-hours').value) || 0,
+                breakMin: parseInt(document.getElementById('input-break').value, 10) || 0,
+                note: document.getElementById('input-note').value.trim()
+            };
+
+            const b = computeBreakdown(record);
+            if (b.totalMin <= 0) return showToast('Süre 0 dk olamaz', '⚠️');
+
+            records.push(record);
+            persistAll();
+
+            const d = parseLocalISO(date);
+            viewDate = new Date(d.getFullYear(), d.getMonth(), 1);
+            document.getElementById('input-note').value = '';
+            renderHome();
+            renderCalendar();
+            switchTab('home');
+            showToast(b.holidayWorked ? 'Tatil gününde çalışıldı olarak kaydedildi' : 'Mesai kaydedildi', '✅');
+        }
+
+        function deleteRecord(id) {
+            records = records.filter(r => r.id !== id);
+            persistAll();
+            renderHome();
+            renderCalendar();
+            showToast('Kayıt silindi', '🗑️');
+        }
+
+        // ================= TAKVİM & TATİLLER =================
+        function changeCalMonth(delta) {
+            calDate = new Date(calDate.getFullYear(), calDate.getMonth() + delta, 1);
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const y = calDate.getFullYear();
+            const m = calDate.getMonth();
+            document.getElementById('cal-month-label').textContent = `${MONTHS_TR[m]} ${y}`;
+
+            const firstDay = new Date(y, m, 1);
+            const startOffset = (firstDay.getDay() + 6) % 7;
+            const daysInMonth = new Date(y, m + 1, 0).getDate();
+
+            const grid = document.getElementById('calendar-grid');
+            let html = '';
+
+            for (let i = 0; i < startOffset; i++) {
+                html += `<div class="h-11"></div>`;
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const iso = `${y}-${String(m+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+                const isOff = isOfficialHoliday(iso);
+                const isCust = isCustomHoliday(iso);
+                const hasRec = records.some(r => r.date === iso);
+
+                let cls = 'bg-iosBg dark:bg-[#2C2C2E] text-gray-900 dark:text-white';
+                if (isOff) cls = 'bg-red-50 dark:bg-red-500/20 text-iosRed ring-1 ring-red-200 dark:ring-red-500/40';
+                else if (isCust) cls = 'bg-orange-100 dark:bg-orange-500/25 text-orange-900 dark:text-orange-200 ring-1 ring-orange-300 dark:ring-orange-500/40';
+
+                html += `
+                    <button onclick="toggleCustomHoliday('${iso}')" class="h-11 rounded-xl font-bold text-sm flex flex-col items-center justify-center relative transition active:scale-95 ${cls}">
+                        <span>${day}</span>
+                        ${hasRec ? '<span class="w-1.5 h-1.5 rounded-full bg-iosBlue mt-0.5"></span>' : ''}
+                    </button>
+                `;
+            }
+            grid.innerHTML = html;
+        }
+
+        function toggleCustomHoliday(iso) {
+            if (isOfficialHoliday(iso)) {
+                return showToast('Bu gün resmi tatil listesinde işaretli', '🇹🇷');
+            }
+            if (customHolidays.includes(iso)) {
+                customHolidays = customHolidays.filter(d => d !== iso);
+                showToast('Tatil günü kaldırıldı', '↩️');
+            } else {
+                customHolidays.push(iso);
+                showToast('Tatil günü olarak seçildi', '🟠');
+            }
+            persistAll();
+            renderCalendar();
+            renderHome();
+            if (document.getElementById('input-date').value === iso) onDateChange();
+        }
+
+        function copyPrevMonthHolidays() {
+            const prev = new Date(calDate.getFullYear(), calDate.getMonth() - 1, 1);
+            const prevPrefix = `${prev.getFullYear()}-${String(prev.getMonth()+1).padStart(2,'0')}-`;
+            const curPrefix = `${calDate.getFullYear()}-${String(calDate.getMonth()+1).padStart(2,'0')}-`;
+            const daysInCur = new Date(calDate.getFullYear(), calDate.getMonth() + 1, 0).getDate();
+
+            const prevDays = customHolidays
+                .filter(d => d.startsWith(prevPrefix))
+                .map(d => parseInt(d.slice(8, 10), 10));
+
+            if (!prevDays.length) return showToast('Önceki ayda seçili tatil yok', 'ℹ️');
+
+            let added = 0;
+            prevDays.forEach(day => {
+                if (day <= daysInCur) {
+                    const target = `${curPrefix}${String(day).padStart(2,'0')}`;
+                    if (!customHolidays.includes(target) && !isOfficialHoliday(target)) {
+                        customHolidays.push(target);
+                        added++;
+                    }
+                }
+            });
+            persistAll();
+            renderCalendar();
+            renderHome();
+            showToast(`${added} tatil günü kopyalandı`, '📋');
+        }
+
+        function copyQuarterHolidays() {
+            const curPrefix = `${calDate.getFullYear()}-${String(calDate.getMonth()+1).padStart(2,'0')}-`;
+            const sourceDays = customHolidays
+                .filter(d => d.startsWith(curPrefix))
+                .map(d => parseInt(d.slice(8, 10), 10));
+
+            if (!sourceDays.length) return showToast('Önce bu aydan tatil günü seçin', 'ℹ️');
+
+            let added = 0;
+            [1, 2].forEach(offset => {
+                const targetMonth = new Date(calDate.getFullYear(), calDate.getMonth() + offset, 1);
+                const prefix = `${targetMonth.getFullYear()}-${String(targetMonth.getMonth()+1).padStart(2,'0')}-`;
+                const maxDay = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0).getDate();
+
+                sourceDays.forEach(day => {
+                    if (day <= maxDay) {
+                        const target = `${prefix}${String(day).padStart(2,'0')}`;
+                        if (!customHolidays.includes(target) && !isOfficialHoliday(target)) {
+                            customHolidays.push(target);
+                            added++;
+                        }
+                    }
+                });
+            });
+            persistAll();
+            renderCalendar();
+            renderHome();
+            showToast(`Sonraki 2 aya ${added} tatil günü eklendi`, '🗓️');
+        }
+
+        function clearMonthCustomHolidays() {
+            const prefix = `${calDate.getFullYear()}-${String(calDate.getMonth()+1).padStart(2,'0')}-`;
+            customHolidays = customHolidays.filter(d => !d.startsWith(prefix));
+            persistAll();
+            renderCalendar();
+            renderHome();
+            showToast('Bu ayın özel tatilleri temizlendi', '🧹');
+        }
+
+        function renderOfficialHolidays() {
+            const el = document.getElementById('official-holidays-list');
+            el.innerHTML = DEFAULT_OFFICIAL_HOLIDAYS.map(h => {
+                const active = isOfficialHoliday(h.date);
+                return `
+                    <div class="py-2.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-gray-900 dark:text-white truncate">${h.name}</p>
+                            <p class="text-[11px] text-iosGray">${formatDateTR(h.date)}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="toggleOfficialHoliday('${h.date}')" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full ${active ? 'bg-red-50 text-iosRed' : 'bg-iosBg dark:bg-[#2C2C2E] text-gray-600 dark:text-gray-300'}">
+                                ${active ? 'İşaretli' : 'Pasif'}
+                            </button>
+                            <button onclick="jumpToAddWithDate('${h.date}', '${h.name}')" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-blue-50 dark:bg-blue-500/20 text-iosBlue dark:text-blue-300">
+                                + Ekle
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleOfficialHoliday(iso) {
+            if (officialHolidays.includes(iso)) {
+                officialHolidays = officialHolidays.filter(d => d !== iso);
+            } else {
+                officialHolidays.push(iso);
+            }
+            persistAll();
+            renderOfficialHolidays();
+            renderCalendar();
+            renderHome();
+            if (document.getElementById('input-date').value === iso) onDateChange();
+        }
+
+        function jumpToAddWithDate(iso, name) {
+            document.getElementById('input-date').value = iso;
+            document.getElementById('input-note').value = name;
+            onDateChange();
+            switchTab('add');
+        }
+
+        // ================= AYARLAR & YEDEK =================
+        function saveSettings() {
+            const v = parseFloat(document.getElementById('set-daily-hours').value);
+            if (!isNaN(v) && v > 0 && v <= 24) {
+                settings.dailyHours = v;
+                persistAll();
+                renderHome();
+                updateLivePreview();
+                document.getElementById('header-subtitle').textContent = `Günlük Normal: ${settings.dailyHours} sa`;
+            }
+        }
+
+        function copyMonthlySummary() {
+            const y = viewDate.getFullYear(), m = viewDate.getMonth();
+            const prefix = `${y}-${String(m+1).padStart(2,'0')}`;
+            const list = records.filter(r => r.date && r.date.startsWith(prefix)).sort((a,b) => a.date.localeCompare(b.date));
+            if (!list.length) return showToast('Kopyalanacak kayıt yok', 'ℹ️');
+
+            let ot = 0, hw = 0, hwd = 0, tot = 0;
+            const lines = [`🕒 *${MONTHS_TR[m]} ${y} Mesai Özeti*`, `Normal: ${settings.dailyHours} sa`, ''];
+            list.forEach(r => {
+                const b = computeBreakdown(r);
+                tot += b.totalMin;
+                if (b.holidayWorked) {
+                    hw += b.holidayWorkMin; hwd++;
+                    lines.push(`• ${r.date} [Tatil gününde çalışıldı] ${formatMinutes(b.holidayWorkMin)}${r.note ? ' ('+r.note+')' : ''}`);
+                } else {
+                    ot += b.overtimeMin;
+                    lines.push(`• ${r.date} Top: ${formatMinutes(b.totalMin)}, Fazla: ${formatMinutes(b.overtimeMin)}${r.note ? ' ('+r.note+')' : ''}`);
+                }
+            });
+            lines.push('', `✅ Toplam: ${list.length} gün (${formatMinutes(tot)})`, `⏱️ Fazla Mesai: ${formatMinutes(ot)}`, `🟠 Tatil Çalışması: ${hwd} gün (${formatMinutes(hw)})`);
+
+            const ta = document.createElement('textarea');
+            ta.value = lines.join('\n');
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Özet kopyalandı', '📋');
+        }
+
+        function exportJSON() {
+            const payload = { version: 4, settings, records, customHolidays, officialHolidays };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `mesai_yedek_${toLocalISO(new Date())}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('JSON yedek indirildi', '💾');
+        }
+
+        function importJSON(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const data = JSON.parse(reader.result);
+                    if (data.settings) settings = { dailyHours: 10, ...data.settings };
+                    if (Array.isArray(data.records)) records = data.records;
+                    if (Array.isArray(data.customHolidays)) customHolidays = data.customHolidays;
+                    if (Array.isArray(data.officialHolidays)) officialHolidays = data.officialHolidays;
+                    persistAll();
+                    document.getElementById('set-daily-hours').value = settings.dailyHours;
+                    renderHome();
+                    renderCalendar();
+                    renderOfficialHolidays();
+                    updateLivePreview();
+                    showToast('Yedek geri yüklendi', '✅');
+                } catch (_) {
+                    showToast('Geçersiz JSON dosyası', '⚠️');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        }
+
+        function exportCSV() {
+            if (!records.length) return showToast('İndirilecek kayıt yok', 'ℹ️');
+            let csv = 'Tarih,Durum,Giris,Cikis,DirektSaat,Mola(dk),ToplamSure,FazlaMesai,TatilCalismasi,Not\n';
+            records.slice().sort((a,b) => a.date.localeCompare(b.date)).forEach(r => {
+                const b = computeBreakdown(r);
+                const status = b.holidayWorked ? 'Tatil gununde calisildi' : 'Normal Gun';
+                const note = (r.note || '').replace(/"/g, '""');
+                csv += `${r.date},"${status}",${r.start || ''},${r.end || ''},${r.hours || ''},${r.breakMin || 0},"${formatMinutes(b.totalMin)}","${formatMinutes(b.overtimeMin)}","${formatMinutes(b.holidayWorkMin)}","${note}"\n`;
+            });
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `mesai_takip_${toLocalISO(new Date())}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('CSV indirildi', '📥');
+        }
+
+        function openInstallModal() { document.getElementById('install-modal').classList.remove('hidden'); }
+        function closeInstallModal() { document.getElementById('install-modal').classList.add('hidden'); }
+        function openConfirmModal() { document.getElementById('confirm-modal').classList.remove('hidden'); }
+        function closeConfirmModal() { document.getElementById('confirm-modal').classList.add('hidden'); }
+        function confirmClearAll() {
+            records = [];
+            customHolidays = [];
+            persistAll();
+            renderHome();
+            renderCalendar();
+            closeConfirmModal();
+            showToast('Tüm kayıtlar temizlendi', '🗑️');
+        }
+
+        let toastTimer = null;
+        function showToast(msg, icon = '✅') {
+            const el = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            document.getElementById('toast-icon').textContent = icon;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
